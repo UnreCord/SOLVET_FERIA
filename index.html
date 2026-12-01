@@ -3,110 +3,117 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>SOLVET | Feria Pecuaria</title>
-  <meta name="description" content="SOLVET en la feria pecuaria: soluciones de salud animal para aves y cerdos.">
-  <meta name="theme-color" content="#007934">
+  <title>SOLVET · Feria Pecuaria</title>
+  <meta name="description" content="SOLVET · Soluciones de salud animal para aves y cerdos.">
+  <meta name="theme-color" content="#0b3322">
   <link rel="icon" type="image/svg+xml" href="assets/img/emblema-solvet.svg">
-  <link rel="preload" href="assets/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/img/gallina-huevo.webp" as="image">
-  <link rel="preload" href="assets/img/cerdo-parado.webp" as="image">
+  <link rel="preload" href="assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/manrope-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body>
-  <main class="viewport">
-    <div class="track" id="track" data-view="home">
+  <main class="stage" id="stage" data-state="center" data-hover="">
 
-      <!-- ============ AVES (se completa desde assets/js/main.js) ============ -->
-      <section class="slide species species--aves" id="view-aves" data-species="aves" aria-label="Aves" inert></section>
+    <!-- =================== AVES =================== -->
+    <section class="layer layer--aves" data-side="aves" aria-label="Aves">
+      <span class="layer__bg" aria-hidden="true"></span>
 
-      <!-- ============ INICIO: pantalla dividida ============ -->
-      <section class="slide home" id="view-home" aria-label="Inicio">
+      <img class="brand" src="assets/img/logo-solvet.svg" alt="SOLVET" width="576" height="108">
+      <span class="event" data-config="eventName">Feria Pecuaria</span>
 
-        <a class="half half--aves" href="#aves" data-go="aves" aria-label="Ver soluciones para aves">
-          <span class="half__bg" aria-hidden="true"></span>
-          <span class="rays" aria-hidden="true"></span>
-          <span class="particles" data-particles="feather" aria-hidden="true"></span>
-
-          <span class="half__text">
-            <span class="eyebrow">Línea avícola</span>
-            <span class="mega">AVES</span>
-            <span class="cta">Explorar soluciones <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-          </span>
-
-          <span class="half__animals" aria-hidden="true">
-            <img class="animal animal--back hen-peck" src="assets/img/gallina-perfil.webp" alt="" width="880" height="945">
-            <img class="animal animal--front hen-bob" src="assets/img/gallina-huevo.webp" alt="" width="621" height="1071">
-          </span>
-        </a>
-
-        <a class="half half--cerdos" href="#cerdos" data-go="cerdos" aria-label="Ver soluciones para cerdos">
-          <span class="half__bg" aria-hidden="true"></span>
-          <span class="rays" aria-hidden="true"></span>
-          <span class="particles" data-particles="bubble" aria-hidden="true"></span>
-
-          <span class="half__text">
-            <span class="eyebrow">Línea porcina</span>
-            <span class="mega">CERDOS</span>
-            <span class="cta">Explorar soluciones <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-          </span>
-
-          <span class="half__animals" aria-hidden="true">
-            <img class="animal animal--back pig-hop" src="assets/img/cerdo-parado.webp" alt="" width="1154" height="976">
-            <img class="animal animal--front pig-breathe" src="assets/img/cerdo-echado.webp" alt="" width="1225" height="747">
-          </span>
-        </a>
-
-        <header class="home__top">
-          <img class="logo-pill" src="assets/img/logo-solvet.svg" alt="SOLVET" width="576" height="108">
-          <span class="event-tag" data-config="eventName">Feria Pecuaria</span>
-        </header>
-
-        <div class="divider" aria-hidden="true">
-          <span class="divider__line"></span>
-          <span class="hub">
-            <span class="hub__ring"></span>
-            <svg class="hub__arrow hub__arrow--l" viewBox="0 0 24 24"><path d="M15 5 7 12l8 7z"/></svg>
-            <img class="hub__mark" src="assets/img/emblema-solvet.svg" alt="">
-            <svg class="hub__arrow hub__arrow--r" viewBox="0 0 24 24"><path d="m9 5 8 7-8 7z"/></svg>
-          </span>
+      <div class="intro" data-shift>
+        <p class="overline"><span class="overline__num">01</span>Línea avícola</p>
+        <h2 class="title">Aves</h2>
+        <div class="intro__actions">
+          <p class="intro__hint">Explorar soluciones <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg></p>
+          <button class="btn btn--dark intro__cta" type="button" data-lead tabindex="-1">Solicitar asesoría <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg></button>
         </div>
+      </div>
 
-        <p class="home__prompt"><span class="tap-dot" aria-hidden="true"></span><span class="prompt-desktop">Elige una especie para comenzar</span><span class="prompt-touch">Toca una especie para comenzar</span></p>
+      <div class="hero" data-shift aria-hidden="true">
+        <span class="hero__glow"></span>
+        <span class="hero__ring"><span class="hero__orbit"></span></span>
+        <img class="hero__second" src="assets/img/gallina-perfil.webp" alt="" width="880" height="945">
+        <img class="hero__main" src="assets/img/gallina-huevo.webp" alt="" width="621" height="1071">
+        <span class="hero__shadow"></span>
+      </div>
 
-        <div class="ticker" aria-hidden="true"><div class="ticker__run" data-ticker></div></div>
-      </section>
+      <div class="detail" data-detail="aves"></div>
 
-      <!-- ============ CERDOS (se completa desde assets/js/main.js) ============ -->
-      <section class="slide species species--cerdos" id="view-cerdos" data-species="cerdos" aria-label="Cerdos" inert></section>
+      <button class="strip" type="button" data-center tabindex="-1" aria-label="Volver a la vista de especies">
+        <span class="strip__label">Aves</span>
+      </button>
 
+      <span class="veil" aria-hidden="true"></span>
+      <span class="shade" aria-hidden="true"></span>
+    </section>
+
+    <!-- =================== CERDOS =================== -->
+    <section class="layer layer--cerdos" data-side="cerdos" aria-label="Cerdos">
+      <span class="layer__bg" aria-hidden="true"></span>
+
+      <img class="brand" src="assets/img/logo-solvet-claro.svg" alt="" width="576" height="108">
+      <span class="event" data-config="eventName" aria-hidden="true">Feria Pecuaria</span>
+
+      <div class="intro" data-shift>
+        <p class="overline"><span class="overline__num">02</span>Línea porcina</p>
+        <h2 class="title">Cerdos</h2>
+        <div class="intro__actions">
+          <p class="intro__hint">Explorar soluciones <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg></p>
+          <button class="btn btn--dark intro__cta" type="button" data-lead tabindex="-1">Solicitar asesoría <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg></button>
+        </div>
+      </div>
+
+      <div class="hero" data-shift aria-hidden="true">
+        <span class="hero__glow"></span>
+        <span class="hero__ring"><span class="hero__orbit"></span></span>
+        <img class="hero__second" src="assets/img/cerdo-echado.webp" alt="" width="1225" height="747">
+        <img class="hero__main" src="assets/img/cerdo-parado.webp" alt="" width="1154" height="976">
+        <span class="hero__shadow"></span>
+      </div>
+
+      <div class="detail" data-detail="cerdos"></div>
+
+      <button class="strip" type="button" data-center tabindex="-1" aria-label="Volver a la vista de especies">
+        <span class="strip__label">Cerdos</span>
+      </button>
+
+      <span class="veil" aria-hidden="true"></span>
+      <span class="shade" aria-hidden="true"></span>
+    </section>
+
+    <!-- =================== DIVISOR + CÍRCULO ARRASTRABLE =================== -->
+    <div class="divider" id="divider">
+      <span class="divider__line" aria-hidden="true"></span>
+      <div class="handle" id="handle" role="slider" tabindex="0"
+           aria-label="Desliza para agrandar Aves o Cerdos"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="Vista dividida">
+        <svg class="handle__chev handle__chev--l" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>
+        <img class="handle__mark" src="assets/img/emblema-solvet.svg" alt="">
+        <svg class="handle__chev handle__chev--r" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>
+      </div>
+      <span class="handle__hint" aria-hidden="true">Desliza</span>
     </div>
+
+    <span class="grain" aria-hidden="true"></span>
   </main>
-
-  <!-- Detalle de una opción -->
-  <dialog class="modal" id="detail-modal" aria-labelledby="detail-title">
-    <div class="modal__card">
-      <button class="modal__close" type="button" data-close aria-label="Cerrar">&times;</button>
-      <div class="modal__icon" id="detail-icon"></div>
-      <p class="modal__eyebrow" id="detail-eyebrow"></p>
-      <h3 class="modal__title" id="detail-title"></h3>
-      <p class="modal__text" id="detail-text"></p>
-      <ul class="modal__list" id="detail-list"></ul>
-      <div class="modal__actions" id="detail-actions"></div>
-    </div>
-  </dialog>
 
   <!-- Registro de contacto -->
   <dialog class="modal" id="lead-modal" aria-labelledby="lead-title">
-    <div class="modal__card modal__card--form">
-      <button class="modal__close" type="button" data-close aria-label="Cerrar">&times;</button>
-      <div class="lead-view" id="lead-form-view">
-        <p class="modal__eyebrow">Atención personalizada</p>
-        <h3 class="modal__title" id="lead-title" data-config="formTitle">Déjanos tus datos</h3>
-        <p class="modal__text" data-config="formText">Un asesor técnico de SOLVET se comunicará contigo.</p>
+    <div class="modal__card">
+      <button class="modal__close" type="button" data-close aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+
+      <div id="lead-form-view">
+        <p class="overline">Atención personalizada</p>
+        <h3 class="modal__title" id="lead-title" data-config="formTitle">Hablemos de tu granja</h3>
+        <p class="modal__text" data-config="formText">Déjanos tus datos y un asesor técnico de SOLVET se comunicará contigo.</p>
+
         <form id="lead-form" novalidate>
           <div class="field-row">
-            <label class="field"><span>Nombre completo *</span><input name="nombre" autocomplete="name" required></label>
-            <label class="field"><span>Celular *</span><input name="celular" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9 +]{7,15}"></label>
+            <label class="field"><span>Nombre completo</span><input name="nombre" autocomplete="name" required></label>
+            <label class="field"><span>Celular</span><input name="celular" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9 +]{7,15}"></label>
           </div>
           <div class="field-row">
             <label class="field"><span>Granja / Empresa</span><input name="empresa" autocomplete="organization"></label>
@@ -120,23 +127,22 @@
                 <option value="Aves y cerdos">Aves y cerdos</option>
               </select>
             </label>
-            <label class="field"><span>Me interesa</span><input name="interes" id="lead-interes"></label>
+            <label class="field"><span>Me interesa</span><input name="interes" placeholder="Opcional"></label>
           </div>
-          <label class="check"><input type="checkbox" name="acepto" required> <span>Acepto ser contactado por SOLVET con fines comerciales.</span></label>
+          <label class="check"><input type="checkbox" name="acepto" required><span>Acepto ser contactado por SOLVET con fines comerciales.</span></label>
           <p class="form-error" id="lead-error" role="alert"></p>
-          <button class="btn btn--primary btn--block" type="submit">Enviar mis datos</button>
+          <button class="btn btn--dark btn--block" type="submit">Enviar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg></button>
         </form>
       </div>
-      <div class="lead-view lead-thanks" id="lead-thanks-view" hidden>
+
+      <div class="thanks" id="lead-thanks-view" hidden>
         <img class="thanks__mark" src="assets/img/emblema-solvet.svg" alt="">
-        <h3 class="modal__title">¡Gracias!</h3>
-        <p class="modal__text">Recibimos tus datos. Muy pronto un asesor de SOLVET te contactará.</p>
-        <button class="btn btn--primary" type="button" data-close>Seguir explorando</button>
+        <h3 class="modal__title">Gracias</h3>
+        <p class="modal__text">Recibimos tus datos. Muy pronto un asesor de SOLVET se pondrá en contacto contigo.</p>
+        <button class="btn btn--dark" type="button" data-close>Continuar</button>
       </div>
     </div>
   </dialog>
-
-  <div class="confetti" id="confetti" aria-hidden="true"></div>
 
   <script src="assets/js/main.js"></script>
 </body>
