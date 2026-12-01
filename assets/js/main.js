@@ -1,0 +1,479 @@
+/* =========================================================
+   SOLVET · Feria Pecuaria
+   ---------------------------------------------------------
+   Configuración editable: CONFIG (abajo).
+   Catálogo de productos: assets/js/catalogo.js
+   ========================================================= */
+(() => {
+  'use strict';
+
+  /* ---------------------------------------------------------
+     1. CONFIGURACIÓN
+     --------------------------------------------------------- */
+  const CONFIG = {
+    eventName: 'Feria Pecuaria',
+    // Datos de contacto tomados de solvet.com.pe
+    whatsapp: '51936268930',
+    phone: '+51 936 268 930',
+    formTitle: 'Contáctanos',
+    formText: 'Déjanos tus datos y un técnico de Solvet se comunicará contigo.',
+    // (Opcional) URL que recibe los registros por POST (JSON). Siempre se guardan también en el equipo.
+    formEndpoint: '',
+    // Productos que flotan junto a cada animal (slug del catálogo)
+    featured: {
+      aves: ['biocholine-powder', 'minazel-plus'],
+      cerdos: ['duplafer', 'dysguard-s'],
+    },
+    // true: al soltar el círculo la sección se abre o vuelve al centro. false: se queda donde se suelta.
+    snap: true,
+    nudge: true,
+    // Modo kiosco: segundos sin uso para volver al inicio (0 = desactivado)
+    idleSeconds: 90,
+  };
+
+  const LINES = {
+    aves: { name: 'Avicultura', short: 'aves', icon: 'assets/img/icono-aves.webp' },
+    cerdos: { name: 'Porcicultura', short: 'cerdos', icon: 'assets/img/icono-cerdos.webp' },
+  };
+  const CAT = window.SOLVET_CATALOGO || { products: {}, species: { aves: [], cerdos: [] } };
+
+  /* ---------------------------------------------------------
+     Utilidades
+     --------------------------------------------------------- */
+  const VERTICAL_QUERY = '(max-width: 820px), (max-aspect-ratio: 4/5)'; // igual que en styles.css
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const waLink = (msg) => `https://api.whatsapp.com/send?phone=${CONFIG.whatsapp}&text=${encodeURIComponent(msg)}`;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  };
+  const ICON = {
+    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>',
+    wa: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.2 1.3 3.4c.2.2 2.3 3.6 5.7 5 2.1.9 2.9 1 4 .8.6-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>',
+  };
+
+  const stage = $('#stage');
+  const handle = $('#handle');
+  const detailEls = { aves: $('[data-detail="aves"]'), cerdos: $('[data-detail="cerdos"]') };
+  const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const mqVertical = window.matchMedia(VERTICAL_QUERY);
+  let vertical = mqVertical.matches;
+
+  $$('[data-config]').forEach((el) => { const v = CONFIG[el.dataset.config]; if (v) el.textContent = v; });
+  $$('[data-phone]').forEach((a) => { a.href = `tel:${CONFIG.phone.replace(/\s/g, '')}`; });
+  $$('[data-wa]').forEach((a) => { a.href = waLink(`Hola Solvet, los visité en la ${CONFIG.eventName} y quisiera más información.`); });
+
+  /* ---------------------------------------------------------
+     Catálogo por línea
+     --------------------------------------------------------- */
+  // "Todos": destacados primero y luego alternando categorías para mostrar variedad
+  const uniqueSlugs = (key) => {
+    const lists = (CAT.species[key] || []).map((c) => c.items.slice());
+    const out = [...(CONFIG.featured[key] || [])];
+    while (lists.some((l) => l.length)) lists.forEach((l) => { if (l.length) out.push(l.shift()); });
+    return [...new Set(out)].filter((s) => CAT.products[s]);
+  };
+  const catsOf = (key, slug) => (CAT.species[key] || []).filter((c) => c.items.includes(slug)).map((c) => c.name);
+
+  // Productos destacados que flotan junto al animal
+  Object.entries(CONFIG.featured).forEach(([key, slugs]) => {
+    slugs.forEach((slug, i) => {
+      const img = $(`[data-pack="${key}-${i + 1}"]`);
+      const p = CAT.products[slug];
+      if (img && p) img.src = p.img; else if (img) img.remove();
+    });
+  });
+
+  // Contadores
+  const counts = {};
+  Object.keys(LINES).forEach((key) => {
+    counts[`${key}-products`] = uniqueSlugs(key).length;
+    counts[`${key}-lines`] = (CAT.species[key] || []).length;
+  });
+  function countUp() {
+    $$('[data-count]').forEach((el) => {
+      const to = counts[el.dataset.count] || 0;
+      if (reduceMotion) { el.textContent = to; return; }
+      const t0 = performance.now();
+      const step = (t) => {
+        const k = clamp((t - t0) / 1400);
+        el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  function cardHTML(key, slug, i) {
+    const p = CAT.products[slug];
+    return `
+      <article class="card is-in" style="--i:${i}">
+        <button class="card__open" type="button" data-product="${esc(slug)}" aria-label="Ver ficha de ${esc(p.name)}">
+          <span class="card__img"><img src="${esc(p.img)}" alt="" loading="lazy"></span>
+          <span class="card__name">${esc(p.name)}</span>
+          <span class="card__short">${esc(p.short)}</span>
+        </button>
+        <button class="card__btn" type="button" data-lead data-interes="${esc(p.name)}">Cotizar</button>
+      </article>`;
+  }
+
+  function renderDetail(key) {
+    const line = LINES[key];
+    const all = uniqueSlugs(key);
+    const chips = [`<button class="chip is-active" type="button" data-cat="*">Todos <span>${all.length}</span></button>`]
+      .concat((CAT.species[key] || []).map((c) => `<button class="chip" type="button" data-cat="${esc(c.name)}">${esc(c.name)} <span>${c.items.length}</span></button>`))
+      .join('');
+    detailEls[key].innerHTML = `
+      <div class="detail__inner">
+        <h3 class="detail__title"><img src="${line.icon}" alt="">${line.name}</h3>
+        <div class="detail__head">
+          <div><p class="eyebrow">${line.name} · Catálogo</p><h3>Nuestras soluciones</h3></div>
+          <button class="close" type="button" data-center>Cerrar ${ICON.x}</button>
+        </div>
+        <div class="chips" role="group" aria-label="Filtrar por línea de solución">${chips}</div>
+        <div class="grid" data-grid>${all.map((s, i) => cardHTML(key, s, i)).join('')}</div>
+      </div>`;
+  }
+  renderDetail('aves');
+  renderDetail('cerdos');
+
+  function filterGrid(key, cat) {
+    const el = detailEls[key];
+    $$('.chip', el).forEach((c) => c.classList.toggle('is-active', c.dataset.cat === cat));
+    const slugs = cat === '*' ? uniqueSlugs(key) : ((CAT.species[key] || []).find((c) => c.name === cat)?.items || []);
+    $('[data-grid]', el).innerHTML = slugs.filter((s) => CAT.products[s]).map((s, i) => cardHTML(key, s, i)).join('');
+  }
+  document.addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    const key = chip.closest('[data-side]').dataset.side;
+    filterGrid(key, chip.dataset.cat);
+  });
+
+  /* ---------------------------------------------------------
+     Ficha de producto
+     --------------------------------------------------------- */
+  const productModal = $('#product-modal');
+  const leadModal = $('#lead-modal');
+  const openModal = (d) => (typeof d.showModal === 'function' ? d.showModal() : d.setAttribute('open', ''));
+  const closeModal = (d) => (typeof d.close === 'function' ? d.close() : d.removeAttribute('open'));
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-product]');
+    if (!btn) return;
+    const key = btn.closest('[data-side]').dataset.side;
+    const slug = btn.dataset.product;
+    const p = CAT.products[slug];
+    if (!p) return;
+    $('#pm-img').src = p.img;
+    $('#pm-img').alt = p.name;
+    $('#pm-name').textContent = p.name;
+    $('#pm-tags').innerHTML = [LINES[key].name, ...catsOf(key, slug)].map((t) => `<span>${esc(t)}</span>`).join('');
+    $('#pm-desc').innerHTML = p.desc.split('\n').filter(Boolean).slice(0, 6).map((t) => `<p>${esc(t)}</p>`).join('');
+    $('#pm-comp').textContent = p.comp;
+    $('#pm-comp-wrap').hidden = !p.comp;
+    $('#pm-comp-wrap').open = false;
+    $('#pm-actions').innerHTML = `
+      <button class="btn btn--green" type="button" data-lead data-interes="${esc(p.name)}" data-linea="${key}">Solicitar cotización ${ICON.out}</button>
+      <a class="btn btn--wa" href="${waLink(`Hola Solvet, los visité en la ${CONFIG.eventName} y quisiera información sobre ${p.name}.`)}" target="_blank" rel="noopener">${ICON.wa} WhatsApp</a>
+      <a class="pm__link" href="${esc(p.url)}" target="_blank" rel="noopener">Ver en solvet.com.pe ${ICON.out}</a>`;
+    openModal(productModal);
+    $('.modal__card', productModal).scrollTop = 0;
+  });
+
+  /* ---------------------------------------------------------
+     Divisor arrastrable con física de resorte
+     --------------------------------------------------------- */
+  const S = { x: 0.5, v: 0, target: 0.5, dragging: false, dragTo: 0.5 };
+  let G = geometry();
+
+  function geometry() {
+    const r = stage.getBoundingClientRect();
+    const len = (vertical ? r.height : r.width) || 1;
+    const strip = parseFloat(getComputedStyle(stage).getPropertyValue('--strip')) || 92;
+    return { r, len, closed: strip / len, open: 1 - strip / len };
+  }
+  const stops = () => [G.closed, 0.5, G.open];
+
+  function render() {
+    const x = S.x;
+    const oa = clamp((x - 0.5) / (G.open - 0.5));
+    const oc = clamp((0.5 - x) / (0.5 - G.closed));
+    const st = stage.style;
+    st.setProperty('--s', x.toFixed(4));
+    st.setProperty('--pos', `${(x * G.len).toFixed(1)}px`);
+    st.setProperty('--oa', oa.toFixed(3));
+    st.setProperty('--oc', oc.toFixed(3));
+    st.setProperty('--da', clamp((oa - 0.4) / 0.6).toFixed(3));
+    st.setProperty('--dc', clamp((oc - 0.4) / 0.6).toFixed(3));
+    st.setProperty('--shift-a', `${((Math.min(x, 0.5) - 0.5) * G.len * 0.5).toFixed(1)}px`);
+    st.setProperty('--shift-c', `${((Math.max(x, 0.5) - 0.5) * G.len * 0.5).toFixed(1)}px`);
+    const state = oa > 0.985 ? 'aves' : oc > 0.985 ? 'cerdos' : Math.abs(x - 0.5) < 0.004 ? 'center' : 'moving';
+    if (stage.dataset.state !== state) setState(state);
+    handle.setAttribute('aria-valuenow', String(Math.round(x * 100)));
+  }
+
+  function setState(state) {
+    const prev = stage.dataset.state;
+    stage.dataset.state = state;
+    if (state !== 'center') stage.dataset.hover = '';
+    detailEls.aves.inert = state !== 'aves';
+    detailEls.cerdos.inert = state !== 'cerdos';
+    $$('.intro__cta').forEach((b) => { b.tabIndex = b.closest('[data-side]').dataset.side === state ? 0 : -1; });
+    handle.setAttribute('aria-valuetext', state === 'aves' ? 'Avicultura abierta' : state === 'cerdos' ? 'Porcicultura abierta' : 'Vista dividida');
+    if ((state === 'aves' || state === 'cerdos') && prev !== state) {
+      // Al abrir: catálogo desde el inicio y tarjetas entrando en cascada
+      detailEls[state].scrollTop = 0;
+      $$('.card', detailEls[state]).forEach((c) => { c.classList.remove('is-in'); void c.offsetWidth; c.classList.add('is-in'); });
+    }
+    if (state === 'center') Object.keys(detailEls).forEach((k) => filterGrid(k, '*'));
+  }
+
+  let raf = 0;
+  let last = 0;
+  function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  function tick(now) {
+    const dt = clamp((now - last) / 1000, 0.001, 0.034);
+    last = now;
+    if (S.dragging) {
+      const prev = S.x;
+      S.x += (S.dragTo - S.x) * (1 - Math.exp(-dt * 30));
+      S.v = (S.x - prev) / dt;
+    } else {
+      const k = 110;
+      const c = 2 * Math.sqrt(k) * 0.82; // un pequeño rebote al llegar
+      S.v += (k * (S.target - S.x) - c * S.v) * dt;
+      S.x += S.v * dt;
+      if (Math.abs(S.target - S.x) < 0.0003 && Math.abs(S.v) < 0.002) {
+        S.x = S.target; S.v = 0; render(); raf = 0; return;
+      }
+    }
+    render();
+    raf = requestAnimationFrame(tick);
+  }
+  function goTo(t) { S.target = clamp(t, G.closed, G.open); kick(); }
+
+  const pointerPos = (e) => (vertical ? (e.clientY - G.r.top) : (e.clientX - G.r.left)) / G.len;
+  const nearestStop = (v) => stops().reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+
+  function settle(vel, from) {
+    if (!CONFIG.snap) { goTo(S.x); return; }
+    const list = stops();
+    const proj = S.x + clamp(vel, -4, 4) * 0.16;
+    let target = from;
+    const i0 = list.indexOf(from);
+    if (proj > from) {
+      for (let i = i0 + 1; i < list.length; i++) if (proj > list[i - 1] + (list[i] - list[i - 1]) * 0.28) target = list[i];
+    } else {
+      for (let i = i0 - 1; i >= 0; i--) if (proj < list[i + 1] - (list[i + 1] - list[i]) * 0.28) target = list[i];
+    }
+    goTo(target);
+  }
+
+  let drag = null;
+  let suppressClick = false;
+
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    G = geometry();
+    handle.setPointerCapture(e.pointerId);
+    const p = pointerPos(e);
+    drag = { id: e.pointerId, offset: p - S.x, start: p, from: nearestStop(S.x), moved: false, hist: [{ p, t: e.timeStamp }] };
+    S.dragging = true;
+    S.dragTo = S.x;
+    stage.classList.add('is-dragging');
+    touched();
+    kick();
+  });
+  handle.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const p = pointerPos(e);
+    if (Math.abs(p - drag.start) * G.len > 5) drag.moved = true;
+    let x = p - drag.offset;
+    if (x < G.closed) x = G.closed - (G.closed - x) * 0.2;
+    if (x > G.open) x = G.open + (x - G.open) * 0.2;
+    S.dragTo = clamp(x);
+    drag.hist.push({ p, t: e.timeStamp });
+    if (drag.hist.length > 6) drag.hist.shift();
+    kick();
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const h = drag.hist;
+    const dt = (h[h.length - 1].t - h[0].t) / 1000;
+    const vel = dt > 0.005 ? (h[h.length - 1].p - h[0].p) / dt : 0;
+    S.dragging = false;
+    S.v = clamp(vel, -3, 3);
+    stage.classList.remove('is-dragging');
+    if (!drag.moved) goTo(0.5);
+    else {
+      settle(vel, drag.from);
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 60);
+    }
+    drag = null;
+  }
+  handle.addEventListener('pointerup', endDrag);
+  handle.addEventListener('pointercancel', endDrag);
+
+  handle.addEventListener('keydown', (e) => {
+    const list = stops();
+    const i = list.indexOf(nearestStop(S.target));
+    const fwd = vertical ? 'ArrowDown' : 'ArrowRight';
+    const back = vertical ? 'ArrowUp' : 'ArrowLeft';
+    let t = null;
+    if (e.key === fwd) t = list[Math.min(i + 1, 2)];
+    else if (e.key === back) t = list[Math.max(i - 1, 0)];
+    else if (e.key === 'Home') t = list[0];
+    else if (e.key === 'End') t = list[2];
+    else if (e.key === 'Enter' || e.key === ' ') t = 0.5;
+    if (t !== null) { e.preventDefault(); touched(); goTo(t); }
+  });
+
+  // Clic en una mitad → se abre esa línea con el mismo movimiento del divisor
+  stage.addEventListener('click', (e) => {
+    if (suppressClick) return;
+    if (e.target.closest('[data-center]')) { touched(); goTo(0.5); return; }
+    if (stage.dataset.state !== 'center') return;
+    if (e.target.closest('button, a, input, select, .detail, .handle')) return;
+    G = geometry();
+    touched();
+    goTo(pointerPos(e) < S.x ? G.open : G.closed);
+  });
+
+  // Énfasis por color al pasar el cursor + leve paralaje
+  if (canHover) {
+    stage.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || S.dragging) return;
+      const side = pointerPos(e) < S.x ? 'aves' : 'cerdos';
+      if (stage.dataset.state === 'center') stage.dataset.hover = e.target.closest('.handle') ? '' : side;
+      stage.style.setProperty('--px', ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3));
+      stage.style.setProperty('--py', ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+    });
+    stage.addEventListener('pointerleave', () => { stage.dataset.hover = ''; });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !document.querySelector('dialog[open]') && stage.dataset.state !== 'center') goTo(0.5);
+  });
+
+  window.addEventListener('resize', () => {
+    const state = stage.dataset.state;
+    vertical = mqVertical.matches;
+    G = geometry();
+    if (state === 'aves') S.x = S.target = G.open;
+    else if (state === 'cerdos') S.x = S.target = G.closed;
+    render();
+  });
+
+  let nudgeTimers = [];
+  function touched() {
+    stage.classList.add('is-touched');
+    nudgeTimers.forEach(clearTimeout);
+    nudgeTimers = [];
+  }
+  function nudge() {
+    if (!CONFIG.nudge || reduceMotion) return;
+    stage.classList.remove('is-touched');
+    const seq = [[1800, 0.53], [2500, 0.47], [3200, 0.5]];
+    nudgeTimers = seq.map(([t, v]) => setTimeout(() => { if (['center', 'moving'].includes(stage.dataset.state)) goTo(v); }, t));
+  }
+
+  /* ---------------------------------------------------------
+     Formulario de contacto
+     --------------------------------------------------------- */
+  const form = $('#lead-form');
+  const formErr = $('#lead-error');
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-lead]');
+    if (!btn) return;
+    const key = btn.dataset.linea || btn.closest('[data-side]')?.dataset.side || (['aves', 'cerdos'].includes(stage.dataset.state) ? stage.dataset.state : '');
+    if (productModal.open) closeModal(productModal);
+    form.reset();
+    formErr.textContent = '';
+    $$('.field', form).forEach((f) => f.classList.remove('invalid'));
+    form.especie.value = key ? LINES[key].name : 'Avicultura';
+    form.interes.value = btn.dataset.interes || '';
+    $('#lead-form-view').hidden = false;
+    $('#lead-thanks-view').hidden = true;
+    openModal(leadModal);
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    formErr.textContent = '';
+    let ok = true;
+    ['nombre', 'celular'].forEach((n) => {
+      const valid = form[n].checkValidity() && form[n].value.trim() !== '';
+      form[n].closest('.field').classList.toggle('invalid', !valid);
+      if (!valid) ok = false;
+    });
+    if (!ok) { formErr.textContent = 'Por favor completa tu nombre y un número de celular válido.'; return; }
+    if (!form.acepto.checked) { formErr.textContent = 'Necesitamos tu autorización para contactarte.'; return; }
+
+    const lead = Object.fromEntries(new FormData(form).entries());
+    lead.acepto = 'sí';
+    lead.fecha = new Date().toLocaleString('es-PE');
+    lead.evento = CONFIG.eventName;
+    const leads = store.get('solvet_leads', []);
+    leads.push(lead);
+    store.set('solvet_leads', leads);
+    if (CONFIG.formEndpoint) {
+      try { await fetch(CONFIG.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(lead) }); } catch { /* queda guardado en el equipo */ }
+    }
+    $('#lead-form-view').hidden = true;
+    $('#lead-thanks-view').hidden = false;
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]')) { const d = e.target.closest('dialog'); if (d) closeModal(d); }
+  });
+  [productModal, leadModal].forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) closeModal(d); }));
+
+  // Exportar registros a CSV: Ctrl + Shift + E, o abrir la página con #exportar
+  function exportLeads() {
+    const leads = store.get('solvet_leads', []);
+    if (!leads.length) { alert('Aún no hay registros guardados en este equipo.'); return; }
+    const cols = ['fecha', 'evento', 'nombre', 'celular', 'empresa', 'ciudad', 'especie', 'interes', 'acepto'];
+    const csv = [cols.join(';')].concat(leads.map((l) => cols.map((c) => `"${String(l[c] ?? '').replace(/"/g, '""')}"`).join(';'))).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `registros-solvet-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  document.addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'e') { e.preventDefault(); exportLeads(); } });
+  if (location.hash === '#exportar') { exportLeads(); history.replaceState(null, '', location.pathname); }
+
+  /* ---------------------------------------------------------
+     Modo kiosco
+     --------------------------------------------------------- */
+  if (CONFIG.idleSeconds > 0) {
+    let timer;
+    const reset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        $$('dialog[open]').forEach(closeModal);
+        if (stage.dataset.state !== 'center') goTo(0.5);
+        nudge();
+      }, CONFIG.idleSeconds * 1000);
+    };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((ev) => document.addEventListener(ev, reset, { passive: true }));
+    reset();
+  }
+
+  /* ---------------------------------------------------------
+     Inicio
+     --------------------------------------------------------- */
+  setState('center');
+  render();
+  countUp();
+  nudge();
+})();
