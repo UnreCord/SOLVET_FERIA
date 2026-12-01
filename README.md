@@ -3,7 +3,7 @@
 Pantalla dividida **Avicultura | Porcicultura** con el estilo visual de [solvet.com.pe](https://solvet.com.pe/): colores, tipografías (Amelia Basic + Inter), íconos de línea de negocio, botones y tarjetas de producto.
 
 - **Al pasar el cursor** sobre una línea, la otra se apaga a escala de grises. El énfasis es solo de color; el tamaño de las secciones no cambia.
-- **Al arrastrar el círculo central** (o al hacer clic en una mitad), esa línea se agranda en la misma pantalla y aparece su **catálogo real**: filtros por línea de solución, tarjetas de producto, ficha con descripción y composición, y botones "Cotizar" y WhatsApp.
+- **Al arrastrar el círculo central** (o al hacer clic en una mitad), esa línea se agranda en la misma pantalla y aparece su **catálogo real**, agrupado por línea de solución (Bioseguridad, Programas naturales, Calidad de alimento…). La barra de categorías queda fija arriba y lleva a cada sección. Cada producto tiene su ficha con descripción y composición, y botones "Cotizar" y WhatsApp.
 - **Para volver:** la franja lateral de la otra línea, el botón "Cerrar", la tecla `Esc` o arrastrar el círculo de regreso.
 - En celulares y tablets verticales, la división es arriba / abajo.
 
@@ -21,6 +21,7 @@ Pantalla completa en el stand: `F11`, o el modo kiosco de Chrome: `chrome --kios
   - `whatsapp`, `phone`: datos de contacto (tomados de la web).
   - `eventName`: nombre de la feria (etiqueta de la cabecera).
   - `featured`: productos que flotan junto a cada animal.
+  - `categoryOrder`: orden de las secciones del catálogo.
   - `snap`: `true` (al soltar, la sección se abre o vuelve al centro) o `false` (el círculo se queda donde se suelta).
   - `idleSeconds`: segundos sin uso para volver al inicio (modo kiosco).
   - `formEndpoint`: opcional; una URL que recibe los registros por POST/JSON.

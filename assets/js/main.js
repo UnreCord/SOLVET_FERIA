@@ -24,6 +24,9 @@
       aves: ['biocholine-powder', 'minazel-plus'],
       cerdos: ['duplafer', 'dysguard-s'],
     },
+    // Orden de las secciones del catálogo (las que no estén aquí van al final)
+    categoryOrder: ['Bioseguridad', 'Programas naturales', 'Calidad de alimento', 'Nutricionales', 'Gastrointestinal',
+      'Respiratorios', 'Inmunidad', 'Toxicidad', 'Salud', 'Estrés', 'Parámetros reproductivos'],
     // true: al soltar el círculo la sección se abre o vuelve al centro. false: se queda donde se suelta.
     snap: true,
     nudge: true,
@@ -71,13 +74,13 @@
   /* ---------------------------------------------------------
      Catálogo por línea
      --------------------------------------------------------- */
-  // "Todos": destacados primero y luego alternando categorías para mostrar variedad
-  const uniqueSlugs = (key) => {
-    const lists = (CAT.species[key] || []).map((c) => c.items.slice());
-    const out = [...(CONFIG.featured[key] || [])];
-    while (lists.some((l) => l.length)) lists.forEach((l) => { if (l.length) out.push(l.shift()); });
-    return [...new Set(out)].filter((s) => CAT.products[s]);
-  };
+  const uniqueSlugs = (key) => [...new Set((CAT.species[key] || []).flatMap((c) => c.items))].filter((s) => CAT.products[s]);
+  const rank = (name) => { const i = CONFIG.categoryOrder.indexOf(name); return i < 0 ? 99 : i; };
+  const groupsOf = (key) => (CAT.species[key] || [])
+    .map((c) => ({ name: c.name, items: c.items.filter((s) => CAT.products[s]) }))
+    .filter((c) => c.items.length)
+    .sort((a, b) => rank(a.name) - rank(b.name));
+  const groupId = (key, name) => `g-${key}-${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   const catsOf = (key, slug) => (CAT.species[key] || []).filter((c) => c.items.includes(slug)).map((c) => c.name);
 
   // Productos destacados que flotan junto al animal
@@ -112,7 +115,7 @@
   function cardHTML(key, slug, i) {
     const p = CAT.products[slug];
     return `
-      <article class="card is-in" style="--i:${i}">
+      <article class="card is-in" style="--i:${Math.min(i, 8)}">
         <button class="card__open" type="button" data-product="${esc(slug)}" aria-label="Ver ficha de ${esc(p.name)}">
           <span class="card__img"><img src="${esc(p.img)}" alt="" loading="lazy"></span>
           <span class="card__name">${esc(p.name)}</span>
@@ -122,12 +125,16 @@
       </article>`;
   }
 
+  // Catálogo agrupado por línea de solución, con barra de categorías fija arriba
   function renderDetail(key) {
     const line = LINES[key];
-    const all = uniqueSlugs(key);
-    const chips = [`<button class="chip is-active" type="button" data-cat="*">Todos <span>${all.length}</span></button>`]
-      .concat((CAT.species[key] || []).map((c) => `<button class="chip" type="button" data-cat="${esc(c.name)}">${esc(c.name)} <span>${c.items.length}</span></button>`))
-      .join('');
+    const groups = groupsOf(key);
+    const chips = groups.map((g, i) => `<button class="chip${i === 0 ? ' is-active' : ''}" type="button" data-target="${groupId(key, g.name)}">${esc(g.name)} <span>${g.items.length}</span></button>`).join('');
+    const sections = groups.map((g) => `
+      <section class="group" id="${groupId(key, g.name)}" aria-label="${esc(g.name)}">
+        <header class="group__head"><h4>${esc(g.name)}</h4><span>${g.items.length} ${g.items.length === 1 ? 'producto' : 'productos'}</span></header>
+        <div class="grid">${g.items.map((s, i) => cardHTML(key, s, i)).join('')}</div>
+      </section>`).join('');
     detailEls[key].innerHTML = `
       <div class="detail__inner">
         <h3 class="detail__title"><img src="${line.icon}" alt="">${line.name}</h3>
@@ -135,24 +142,47 @@
           <div><p class="eyebrow">${line.name} · Catálogo</p><h3>Nuestras soluciones</h3></div>
           <button class="close" type="button" data-center>Cerrar ${ICON.x}</button>
         </div>
-        <div class="chips" role="group" aria-label="Filtrar por línea de solución">${chips}</div>
-        <div class="grid" data-grid>${all.map((s, i) => cardHTML(key, s, i)).join('')}</div>
+        <nav class="chips" aria-label="Ir a una línea de solución">${chips}</nav>
+        ${sections}
       </div>`;
   }
   renderDetail('aves');
   renderDetail('cerdos');
 
-  function filterGrid(key, cat) {
-    const el = detailEls[key];
-    $$('.chip', el).forEach((c) => c.classList.toggle('is-active', c.dataset.cat === cat));
-    const slugs = cat === '*' ? uniqueSlugs(key) : ((CAT.species[key] || []).find((c) => c.name === cat)?.items || []);
-    $('[data-grid]', el).innerHTML = slugs.filter((s) => CAT.products[s]).map((s, i) => cardHTML(key, s, i)).join('');
-  }
+  const setActiveChip = (el, id) => {
+    $$('.chip', el).forEach((c) => {
+      const on = c.dataset.target === id;
+      c.classList.toggle('is-active', on);
+      if (on && c.parentElement.scrollWidth > c.parentElement.clientWidth) {
+        c.parentElement.scrollTo({ left: c.offsetLeft - 16, behavior: 'smooth' });
+      }
+    });
+  };
+  const chipsOffset = (el) => ($('.chips', el)?.offsetHeight || 0) + 8;
+
+  // Clic en una categoría → desplazamiento suave hasta su sección
   document.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
     if (!chip) return;
-    const key = chip.closest('[data-side]').dataset.side;
-    filterGrid(key, chip.dataset.cat);
+    const el = chip.closest('.detail');
+    const target = el && $(`#${chip.dataset.target}`, el);
+    if (!target) return;
+    setActiveChip(el, chip.dataset.target);
+    el.dataset.lock = '1';
+    el.scrollTo({ top: target.offsetTop - chipsOffset(el), behavior: reduceMotion ? 'auto' : 'smooth' });
+    clearTimeout(el._unlock);
+    el._unlock = setTimeout(() => { el.dataset.lock = ''; }, 700);
+  });
+
+  // Al desplazarse, se resalta la categoría que se está viendo
+  Object.values(detailEls).forEach((el) => {
+    el.addEventListener('scroll', () => {
+      if (el.dataset.lock) return;
+      const y = el.scrollTop + chipsOffset(el) + 30;
+      let current = $$('.group', el)[0];
+      $$('.group', el).forEach((g) => { if (g.offsetTop <= y) current = g; });
+      if (current) setActiveChip(el, current.id);
+    }, { passive: true });
   });
 
   /* ---------------------------------------------------------
@@ -231,7 +261,7 @@
       detailEls[state].scrollTop = 0;
       $$('.card', detailEls[state]).forEach((c) => { c.classList.remove('is-in'); void c.offsetWidth; c.classList.add('is-in'); });
     }
-    if (state === 'center') Object.keys(detailEls).forEach((k) => filterGrid(k, '*'));
+    if (state === 'center') Object.values(detailEls).forEach((el) => { el.scrollTop = 0; const first = $('.group', el); if (first) setActiveChip(el, first.id); });
   }
 
   let raf = 0;
