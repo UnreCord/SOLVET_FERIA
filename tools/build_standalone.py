@@ -21,16 +21,22 @@ def inline_assets(text: str, base: pathlib.Path) -> str:
         rel = m.group(1)
         p = (base / rel).resolve()
         return data_uri(p) if p.exists() else rel
-    return re.sub(r'((?:\.\./)?(?:assets/)?(?:img|fonts)/[\w\-.]+\.(?:webp|svg|woff2|png|jpg))', repl, text)
+    return re.sub(r'((?:\.\./)?(?:assets/)?(?:img|fonts)/[\w\-./]+?\.(?:webp|svg|woff2|png|jpg))', repl, text)
 
 
 html = (ROOT / 'index.html').read_text(encoding='utf-8')
 css = inline_assets((ROOT / 'assets/css/styles.css').read_text(encoding='utf-8'), ROOT / 'assets/css')
-js = inline_assets((ROOT / 'assets/js/main.js').read_text(encoding='utf-8'), ROOT)
 
 html = re.sub(r'\s*<link rel="preload"[^>]*>', '', html)
 html = html.replace('<link rel="stylesheet" href="assets/css/styles.css">', f'<style>\n{css}\n</style>')
-html = html.replace('<script src="assets/js/main.js"></script>', f'<script>\n{js}\n</script>')
+
+
+def inline_script(m):
+    js = inline_assets((ROOT / m.group(1)).read_text(encoding='utf-8'), ROOT)
+    return '<script>\n' + js.replace('</script', '<\\/script') + '\n</script>'
+
+
+html = re.sub(r'<script src="(assets/js/[\w\-.]+\.js)"></script>', inline_script, html)
 html = inline_assets(html, ROOT)
 
 out = ROOT / 'dist' / 'solvet-feria.html'
