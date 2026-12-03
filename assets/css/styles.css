@@ -37,11 +37,6 @@
   --strip: 92px;
   --edge: clamp(20px, 3vw, 48px);
 
-  /* Valores que actualiza main.js mientras se arrastra el círculo */
-  --s: .5; --pos: 50vw;
-  --oa: 0; --oc: 0; --da: 0; --dc: 0;
-  --shift-a: 0px; --shift-c: 0px;
-  --px: 0; --py: 0;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -110,25 +105,24 @@ a { color: inherit; text-decoration: none; }
    ========================================================= */
 .stage { position: fixed; top: var(--topbar); left: 0; right: 0; bottom: 0; overflow: hidden; }
 
-.layer { position: absolute; inset: 0; overflow: hidden; isolation: isolate; }
-.layer--aves {
-  --open: var(--oa); --close: var(--oc); --reveal: var(--da); --shift: var(--shift-a); --dir: -1;
-  --title: var(--green); --soft: var(--text); --accent: var(--green);
-  clip-path: inset(0 calc((1 - var(--s)) * 100%) 0 0);
-}
-.layer--cerdos {
-  --open: var(--oc); --close: var(--oa); --reveal: var(--dc); --shift: var(--shift-c); --dir: 1;
-  --title: var(--white); --soft: rgba(255, 255, 255, .84); --accent: var(--gold);
-  color: var(--white);
-  clip-path: inset(0 0 0 calc(var(--s) * 100%));
-}
+/* Cada mitad es una "ventana" que se desplaza y su contenido se desplaza en sentido
+   contrario: el recorte se hace solo con transform (fluido también en celulares).
+   main.js escribe los transform y opacity de estos elementos en cada cuadro. */
+.layer { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+.layer__in { position: absolute; inset: 0; isolation: isolate; will-change: transform; }
+.layer--aves { --title: var(--green); --soft: var(--text); --accent: var(--green); }
+.layer--cerdos { --title: var(--white); --soft: rgba(255, 255, 255, .84); --accent: var(--gold); color: var(--white); }
+.layer--cerdos { transform: translate3d(50%, 0, 0); }
+.layer--cerdos .layer__in { transform: translate3d(-50%, 0, 0); }
+.layer--aves { transform: translate3d(-50%, 0, 0); }
+.layer--aves .layer__in { transform: translate3d(50%, 0, 0); }
 
 .layer__bg { position: absolute; inset: 0; z-index: -3; }
 .layer--aves .layer__bg { background: radial-gradient(60% 70% at 25% 62%, #FBFEFC 0%, rgba(251,254,252,0) 70%), var(--mint); }
 .layer--cerdos .layer__bg { background: radial-gradient(60% 70% at 75% 60%, #13A253 0%, rgba(19,162,83,0) 70%), linear-gradient(160deg, var(--green-light) 0%, var(--green) 45%, var(--green-dark) 100%); }
 
 /* Emblema Solvet gigante de fondo */
-.watermark-wrap { position: absolute; z-index: -2; inset: 0; transform: translate3d(var(--shift), 0, 0); pointer-events: none; }
+.watermark-wrap { position: absolute; z-index: -2; inset: 0; pointer-events: none; will-change: transform; }
 .watermark {
   position: absolute; top: 58%; width: 120vh; height: 93vh;
   translate: -50% -50%;
@@ -143,8 +137,7 @@ a { color: inherit; text-decoration: none; }
 .intro {
   position: absolute; z-index: 4; top: clamp(24px, 6vh, 64px);
   display: flex; flex-direction: column; align-items: flex-start;
-  transform: translate3d(var(--shift), 0, 0) scale(calc(1 - var(--open) * .12));
-  opacity: calc(1 - var(--close) * 1.5);
+  will-change: transform, opacity;
 }
 .layer--aves .intro { left: 6vw; transform-origin: 0 0; }
 .layer--cerdos .intro { right: 6vw; align-items: flex-end; text-align: right; transform-origin: 100% 0; }
@@ -173,8 +166,8 @@ a { color: inherit; text-decoration: none; }
 .intro__actions { display: grid; }
 .intro__actions > * { grid-area: 1 / 1; }
 .layer--cerdos .intro__actions > * { justify-self: end; }
-.intro__hint { opacity: calc(1 - var(--open) * 2.5); pointer-events: none; }
-.intro__cta { opacity: var(--reveal); pointer-events: none; }
+.intro__hint { pointer-events: none; }
+.intro__cta { opacity: 0; pointer-events: none; }
 .stage[data-state="aves"] .layer--aves .intro__cta,
 .stage[data-state="cerdos"] .layer--cerdos .intro__cta { pointer-events: auto; }
 
@@ -182,11 +175,8 @@ a { color: inherit; text-decoration: none; }
 .hero {
   --cx: 50%; --cy: 62%;
   position: absolute; z-index: 2; top: 0; bottom: 0; width: 50%;
-  transform:
-    translate3d(calc(var(--shift) + var(--open) * var(--dir) * 5vw + var(--px) * 12px), calc(var(--py) * 8px + var(--open) * 2vh), 0)
-    scale(calc(1 - var(--close) * .1 + var(--open) * .1));
   transform-origin: 50% 90%;
-  opacity: calc(1 - var(--close) * 1.3);
+  will-change: transform, opacity;
   pointer-events: none;
 }
 .layer--aves .hero { left: 0; }
@@ -227,7 +217,7 @@ a { color: inherit; text-decoration: none; }
 .stage[data-state="center"][data-hover="aves"] .layer--aves .intro__hint,
 .stage[data-state="center"][data-hover="cerdos"] .layer--cerdos .intro__hint { box-shadow: 0 0 0 6px rgba(255, 255, 255, .55), 0 14px 26px -12px rgba(0, 60, 25, .7); }
 
-.shade { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: calc(min(var(--close), 1 - var(--close)) * 1.1); }
+.shade { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; will-change: opacity; }
 .layer--aves .shade { background: rgba(20, 40, 28, .35); }
 .layer--cerdos .shade { background: rgba(0, 20, 8, .55); }
 
@@ -236,7 +226,8 @@ a { color: inherit; text-decoration: none; }
   position: absolute; z-index: 9; top: 0; bottom: 0; width: var(--strip);
   display: flex; flex-direction: column; align-items: center; gap: 18px;
   padding-top: 5vh;
-  opacity: clamp(0, (var(--close) - .55) * 2.5, 1);
+  opacity: 0;
+  will-change: opacity;
   pointer-events: none;
 }
 .layer--aves .strip { left: 0; background: var(--mint); }
@@ -257,15 +248,14 @@ a { color: inherit; text-decoration: none; }
   overflow-y: auto; overflow-x: hidden;
   overscroll-behavior: contain;
   scrollbar-width: thin; scrollbar-color: var(--mint-3) transparent;
-  opacity: var(--reveal);
-  visibility: hidden;
+  opacity: 0;
+  will-change: transform, opacity;
   pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent);
           mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent);
 }
-.layer--aves .detail { left: 43vw; right: calc(var(--strip) + 2.4vw); transform: translate3d(calc((1 - var(--reveal)) * 60px), 0, 0); }
-.layer--cerdos .detail { right: 43vw; left: calc(var(--strip) + 2.4vw); transform: translate3d(calc((var(--reveal) - 1) * 60px), 0, 0); }
-.stage:not([data-state="center"]) .detail { visibility: visible; }
+.layer--aves .detail { left: 43vw; right: calc(var(--strip) + 2.4vw); }
+.layer--cerdos .detail { right: 43vw; left: calc(var(--strip) + 2.4vw); }
 .stage[data-state="aves"] .layer--aves .detail,
 .stage[data-state="cerdos"] .layer--cerdos .detail { pointer-events: auto; }
 
@@ -317,7 +307,7 @@ a { color: inherit; text-decoration: none; }
 .layer--cerdos .chip.is-active { background: var(--gold); color: var(--green-deep); }
 .layer--cerdos .chip.is-active span { background: rgba(0, 67, 28, .14); }
 
-.group { margin-bottom: 46px; }
+.group { margin-bottom: 46px; content-visibility: auto; contain-intrinsic-size: auto 720px; }
 .group__head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
 .group__head h4 { margin: 0; font: 700 clamp(24px, 2vw, 32px)/1 var(--head); color: var(--title); white-space: nowrap; }
 .group__head span { flex: none; padding: 7px 11px; border-radius: 8px; font: 700 12px/1 var(--body); letter-spacing: .04em; text-transform: uppercase; }
@@ -354,7 +344,7 @@ a { color: inherit; text-decoration: none; }
 /* =========================================================
    Divisor y círculo arrastrable
    ========================================================= */
-.divider { position: absolute; z-index: 12; top: 0; bottom: 0; left: 0; width: 0; transform: translate3d(var(--pos), 0, 0); }
+.divider { position: absolute; z-index: 12; top: 0; bottom: 0; left: 0; width: 0; will-change: transform; }
 .divider__line { position: absolute; top: 0; bottom: 0; left: -2px; width: 4px; background: var(--white); box-shadow: 0 0 18px rgba(0, 40, 15, .18); }
 .handle {
   position: absolute; top: 50%; left: 0;
@@ -493,16 +483,13 @@ a { color: inherit; text-decoration: none; }
   .topbar__right { gap: 10px; }
   .topbar .btn { height: 40px; padding: 0 14px; font-size: 12px; }
 
-  .layer--aves   { clip-path: inset(0 0 calc((1 - var(--s)) * 100%) 0); }
-  .layer--cerdos { clip-path: inset(calc(var(--s) * 100%) 0 0 0); }
+
   .layer--aves .layer__bg { background: radial-gradient(70% 45% at 70% 30%, #FBFEFC, rgba(251,254,252,0) 70%), var(--mint); }
   .layer--cerdos .layer__bg { background: radial-gradient(70% 45% at 70% 74%, #13A253, rgba(19,162,83,0) 70%), linear-gradient(160deg, var(--green-light), var(--green) 45%, var(--green-dark)); }
-  .watermark-wrap { transform: translate3d(0, var(--shift), 0); }
   .watermark { width: 70vh; height: 54vh; }
   .layer--aves .watermark { left: 70%; top: 26%; }
   .layer--cerdos .watermark { left: 70%; top: 76%; }
 
-  .intro { transform: translate3d(0, var(--shift), 0); opacity: calc(1 - max(var(--close) * 1.5, var(--open) * 2.6)); }
   .layer--aves .intro { left: var(--edge); top: auto; bottom: calc(50% + 50px); }
   .layer--cerdos .intro { left: var(--edge); right: auto; top: auto; bottom: 3dvh; align-items: flex-start; text-align: left; }
   .intro__head { gap: 12px; }
@@ -518,8 +505,6 @@ a { color: inherit; text-decoration: none; }
   .hero {
     --cx: 74%; --cy: 60%;
     left: 0 !important; right: 0; width: auto; height: 50%; bottom: auto;
-    transform: translate3d(calc(var(--px) * 6px), calc(var(--shift) + var(--py) * 4px), 0) scale(calc(1 - var(--close) * .1));
-    opacity: calc(1 - max(var(--close) * 1.3, var(--open) * 2.4));
   }
   .layer--aves .hero { top: 0; }
   .layer--cerdos .hero { top: 50%; }
@@ -532,7 +517,7 @@ a { color: inherit; text-decoration: none; }
   .pack--2, .layer--cerdos .pack--1 { display: none; }
   .layer--aves .pack--1 { height: 11dvh; left: calc(var(--cx) + 4dvh); right: auto; bottom: 14dvh; }
 
-  .detail, .layer--aves .detail, .layer--cerdos .detail { left: 0; right: 0; transform: translate3d(0, calc((1 - var(--reveal)) * 24px), 0); opacity: calc((var(--reveal) - .35) * 1.54); }
+  .detail, .layer--aves .detail, .layer--cerdos .detail { left: 0; right: 0; }
   .layer--aves .detail { top: 0; bottom: var(--strip); padding: 0 var(--edge); }
   .layer--cerdos .detail { top: var(--strip); bottom: 0; padding: 0 var(--edge); }
   .layer--aves .detail__inner { padding-top: 22px; }
@@ -541,6 +526,11 @@ a { color: inherit; text-decoration: none; }
   .detail__title img { width: 48px; height: 48px; border-radius: 50%; background: #fff; }
   .layer--cerdos .detail__head { flex-direction: row; text-align: left; }
   .detail__head h3 { font-size: 22px; }
+  .chips, .layer--aves .chips, .layer--cerdos .chips { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .layer--aves .chips { background: var(--mint); }
+  .layer--cerdos .chips { background: #006B2E; }
+  .shade { display: none; }
+  .watermark { animation: none; }
   .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(var(--edge) * -1) 20px; padding: 10px var(--edge); border-radius: 0; scrollbar-width: none; }
   .group { margin-bottom: 34px; }
   .group__head { margin-bottom: 14px; }
@@ -560,7 +550,7 @@ a { color: inherit; text-decoration: none; }
   .strip img { width: 40px; height: 40px; }
   .strip__label, .layer--cerdos .strip__label { writing-mode: horizontal-tb; transform: none; font-size: 22px; }
 
-  .divider { top: 0; left: 0; right: 0; bottom: auto; width: auto; height: 0; transform: translate3d(0, var(--pos), 0); }
+  .divider { top: 0; left: 0; right: 0; bottom: auto; width: auto; height: 0; }
   .divider__line { top: -2px; bottom: auto; left: 0; right: 0; width: auto; height: 4px; }
   .handle { top: 0; left: 50%; width: 64px; height: 64px; flex-direction: column; gap: 0; }
   .handle__chev { rotate: 90deg; width: 13px; height: 13px; }
@@ -579,6 +569,10 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 1180px) and (min-width: 821px) {
   .topbar__phone span { display: none; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 18px 16px; }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .veil { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
