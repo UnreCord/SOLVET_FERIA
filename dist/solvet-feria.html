@@ -47,11 +47,6 @@
   --strip: 92px;
   --edge: clamp(20px, 3vw, 48px);
 
-  /* Valores que actualiza main.js mientras se arrastra el círculo */
-  --s: .5; --pos: 50vw;
-  --oa: 0; --oc: 0; --da: 0; --dc: 0;
-  --shift-a: 0px; --shift-c: 0px;
-  --px: 0; --py: 0;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -120,25 +115,24 @@ a { color: inherit; text-decoration: none; }
    ========================================================= */
 .stage { position: fixed; top: var(--topbar); left: 0; right: 0; bottom: 0; overflow: hidden; }
 
-.layer { position: absolute; inset: 0; overflow: hidden; isolation: isolate; }
-.layer--aves {
-  --open: var(--oa); --close: var(--oc); --reveal: var(--da); --shift: var(--shift-a); --dir: -1;
-  --title: var(--green); --soft: var(--text); --accent: var(--green);
-  clip-path: inset(0 calc((1 - var(--s)) * 100%) 0 0);
-}
-.layer--cerdos {
-  --open: var(--oc); --close: var(--oa); --reveal: var(--dc); --shift: var(--shift-c); --dir: 1;
-  --title: var(--white); --soft: rgba(255, 255, 255, .84); --accent: var(--gold);
-  color: var(--white);
-  clip-path: inset(0 0 0 calc(var(--s) * 100%));
-}
+/* Cada mitad es una "ventana" que se desplaza y su contenido se desplaza en sentido
+   contrario: el recorte se hace solo con transform (fluido también en celulares).
+   main.js escribe los transform y opacity de estos elementos en cada cuadro. */
+.layer { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+.layer__in { position: absolute; inset: 0; isolation: isolate; will-change: transform; }
+.layer--aves { --title: var(--green); --soft: var(--text); --accent: var(--green); }
+.layer--cerdos { --title: var(--white); --soft: rgba(255, 255, 255, .84); --accent: var(--gold); color: var(--white); }
+.layer--cerdos { transform: translate3d(50%, 0, 0); }
+.layer--cerdos .layer__in { transform: translate3d(-50%, 0, 0); }
+.layer--aves { transform: translate3d(-50%, 0, 0); }
+.layer--aves .layer__in { transform: translate3d(50%, 0, 0); }
 
 .layer__bg { position: absolute; inset: 0; z-index: -3; }
 .layer--aves .layer__bg { background: radial-gradient(60% 70% at 25% 62%, #FBFEFC 0%, rgba(251,254,252,0) 70%), var(--mint); }
 .layer--cerdos .layer__bg { background: radial-gradient(60% 70% at 75% 60%, #13A253 0%, rgba(19,162,83,0) 70%), linear-gradient(160deg, var(--green-light) 0%, var(--green) 45%, var(--green-dark) 100%); }
 
 /* Emblema Solvet gigante de fondo */
-.watermark-wrap { position: absolute; z-index: -2; inset: 0; transform: translate3d(var(--shift), 0, 0); pointer-events: none; }
+.watermark-wrap { position: absolute; z-index: -2; inset: 0; pointer-events: none; will-change: transform; }
 .watermark {
   position: absolute; top: 58%; width: 120vh; height: 93vh;
   translate: -50% -50%;
@@ -153,8 +147,7 @@ a { color: inherit; text-decoration: none; }
 .intro {
   position: absolute; z-index: 4; top: clamp(24px, 6vh, 64px);
   display: flex; flex-direction: column; align-items: flex-start;
-  transform: translate3d(var(--shift), 0, 0) scale(calc(1 - var(--open) * .12));
-  opacity: calc(1 - var(--close) * 1.5);
+  will-change: transform, opacity;
 }
 .layer--aves .intro { left: 6vw; transform-origin: 0 0; }
 .layer--cerdos .intro { right: 6vw; align-items: flex-end; text-align: right; transform-origin: 100% 0; }
@@ -183,8 +176,8 @@ a { color: inherit; text-decoration: none; }
 .intro__actions { display: grid; }
 .intro__actions > * { grid-area: 1 / 1; }
 .layer--cerdos .intro__actions > * { justify-self: end; }
-.intro__hint { opacity: calc(1 - var(--open) * 2.5); pointer-events: none; }
-.intro__cta { opacity: var(--reveal); pointer-events: none; }
+.intro__hint { pointer-events: none; }
+.intro__cta { opacity: 0; pointer-events: none; }
 .stage[data-state="aves"] .layer--aves .intro__cta,
 .stage[data-state="cerdos"] .layer--cerdos .intro__cta { pointer-events: auto; }
 
@@ -192,11 +185,8 @@ a { color: inherit; text-decoration: none; }
 .hero {
   --cx: 50%; --cy: 62%;
   position: absolute; z-index: 2; top: 0; bottom: 0; width: 50%;
-  transform:
-    translate3d(calc(var(--shift) + var(--open) * var(--dir) * 5vw + var(--px) * 12px), calc(var(--py) * 8px + var(--open) * 2vh), 0)
-    scale(calc(1 - var(--close) * .1 + var(--open) * .1));
   transform-origin: 50% 90%;
-  opacity: calc(1 - var(--close) * 1.3);
+  will-change: transform, opacity;
   pointer-events: none;
 }
 .layer--aves .hero { left: 0; }
@@ -237,7 +227,7 @@ a { color: inherit; text-decoration: none; }
 .stage[data-state="center"][data-hover="aves"] .layer--aves .intro__hint,
 .stage[data-state="center"][data-hover="cerdos"] .layer--cerdos .intro__hint { box-shadow: 0 0 0 6px rgba(255, 255, 255, .55), 0 14px 26px -12px rgba(0, 60, 25, .7); }
 
-.shade { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: calc(min(var(--close), 1 - var(--close)) * 1.1); }
+.shade { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; will-change: opacity; }
 .layer--aves .shade { background: rgba(20, 40, 28, .35); }
 .layer--cerdos .shade { background: rgba(0, 20, 8, .55); }
 
@@ -246,7 +236,8 @@ a { color: inherit; text-decoration: none; }
   position: absolute; z-index: 9; top: 0; bottom: 0; width: var(--strip);
   display: flex; flex-direction: column; align-items: center; gap: 18px;
   padding-top: 5vh;
-  opacity: clamp(0, (var(--close) - .55) * 2.5, 1);
+  opacity: 0;
+  will-change: opacity;
   pointer-events: none;
 }
 .layer--aves .strip { left: 0; background: var(--mint); }
@@ -267,15 +258,14 @@ a { color: inherit; text-decoration: none; }
   overflow-y: auto; overflow-x: hidden;
   overscroll-behavior: contain;
   scrollbar-width: thin; scrollbar-color: var(--mint-3) transparent;
-  opacity: var(--reveal);
-  visibility: hidden;
+  opacity: 0;
+  will-change: transform, opacity;
   pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent);
           mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent);
 }
-.layer--aves .detail { left: 43vw; right: calc(var(--strip) + 2.4vw); transform: translate3d(calc((1 - var(--reveal)) * 60px), 0, 0); }
-.layer--cerdos .detail { right: 43vw; left: calc(var(--strip) + 2.4vw); transform: translate3d(calc((var(--reveal) - 1) * 60px), 0, 0); }
-.stage:not([data-state="center"]) .detail { visibility: visible; }
+.layer--aves .detail { left: 43vw; right: calc(var(--strip) + 2.4vw); }
+.layer--cerdos .detail { right: 43vw; left: calc(var(--strip) + 2.4vw); }
 .stage[data-state="aves"] .layer--aves .detail,
 .stage[data-state="cerdos"] .layer--cerdos .detail { pointer-events: auto; }
 
@@ -327,7 +317,7 @@ a { color: inherit; text-decoration: none; }
 .layer--cerdos .chip.is-active { background: var(--gold); color: var(--green-deep); }
 .layer--cerdos .chip.is-active span { background: rgba(0, 67, 28, .14); }
 
-.group { margin-bottom: 46px; }
+.group { margin-bottom: 46px; content-visibility: auto; contain-intrinsic-size: auto 720px; }
 .group__head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
 .group__head h4 { margin: 0; font: 700 clamp(24px, 2vw, 32px)/1 var(--head); color: var(--title); white-space: nowrap; }
 .group__head span { flex: none; padding: 7px 11px; border-radius: 8px; font: 700 12px/1 var(--body); letter-spacing: .04em; text-transform: uppercase; }
@@ -364,7 +354,7 @@ a { color: inherit; text-decoration: none; }
 /* =========================================================
    Divisor y círculo arrastrable
    ========================================================= */
-.divider { position: absolute; z-index: 12; top: 0; bottom: 0; left: 0; width: 0; transform: translate3d(var(--pos), 0, 0); }
+.divider { position: absolute; z-index: 12; top: 0; bottom: 0; left: 0; width: 0; will-change: transform; }
 .divider__line { position: absolute; top: 0; bottom: 0; left: -2px; width: 4px; background: var(--white); box-shadow: 0 0 18px rgba(0, 40, 15, .18); }
 .handle {
   position: absolute; top: 50%; left: 0;
@@ -503,16 +493,13 @@ a { color: inherit; text-decoration: none; }
   .topbar__right { gap: 10px; }
   .topbar .btn { height: 40px; padding: 0 14px; font-size: 12px; }
 
-  .layer--aves   { clip-path: inset(0 0 calc((1 - var(--s)) * 100%) 0); }
-  .layer--cerdos { clip-path: inset(calc(var(--s) * 100%) 0 0 0); }
+
   .layer--aves .layer__bg { background: radial-gradient(70% 45% at 70% 30%, #FBFEFC, rgba(251,254,252,0) 70%), var(--mint); }
   .layer--cerdos .layer__bg { background: radial-gradient(70% 45% at 70% 74%, #13A253, rgba(19,162,83,0) 70%), linear-gradient(160deg, var(--green-light), var(--green) 45%, var(--green-dark)); }
-  .watermark-wrap { transform: translate3d(0, var(--shift), 0); }
   .watermark { width: 70vh; height: 54vh; }
   .layer--aves .watermark { left: 70%; top: 26%; }
   .layer--cerdos .watermark { left: 70%; top: 76%; }
 
-  .intro { transform: translate3d(0, var(--shift), 0); opacity: calc(1 - max(var(--close) * 1.5, var(--open) * 2.6)); }
   .layer--aves .intro { left: var(--edge); top: auto; bottom: calc(50% + 50px); }
   .layer--cerdos .intro { left: var(--edge); right: auto; top: auto; bottom: 3dvh; align-items: flex-start; text-align: left; }
   .intro__head { gap: 12px; }
@@ -528,8 +515,6 @@ a { color: inherit; text-decoration: none; }
   .hero {
     --cx: 74%; --cy: 60%;
     left: 0 !important; right: 0; width: auto; height: 50%; bottom: auto;
-    transform: translate3d(calc(var(--px) * 6px), calc(var(--shift) + var(--py) * 4px), 0) scale(calc(1 - var(--close) * .1));
-    opacity: calc(1 - max(var(--close) * 1.3, var(--open) * 2.4));
   }
   .layer--aves .hero { top: 0; }
   .layer--cerdos .hero { top: 50%; }
@@ -542,7 +527,7 @@ a { color: inherit; text-decoration: none; }
   .pack--2, .layer--cerdos .pack--1 { display: none; }
   .layer--aves .pack--1 { height: 11dvh; left: calc(var(--cx) + 4dvh); right: auto; bottom: 14dvh; }
 
-  .detail, .layer--aves .detail, .layer--cerdos .detail { left: 0; right: 0; transform: translate3d(0, calc((1 - var(--reveal)) * 24px), 0); opacity: calc((var(--reveal) - .35) * 1.54); }
+  .detail, .layer--aves .detail, .layer--cerdos .detail { left: 0; right: 0; }
   .layer--aves .detail { top: 0; bottom: var(--strip); padding: 0 var(--edge); }
   .layer--cerdos .detail { top: var(--strip); bottom: 0; padding: 0 var(--edge); }
   .layer--aves .detail__inner { padding-top: 22px; }
@@ -551,6 +536,11 @@ a { color: inherit; text-decoration: none; }
   .detail__title img { width: 48px; height: 48px; border-radius: 50%; background: #fff; }
   .layer--cerdos .detail__head { flex-direction: row; text-align: left; }
   .detail__head h3 { font-size: 22px; }
+  .chips, .layer--aves .chips, .layer--cerdos .chips { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .layer--aves .chips { background: var(--mint); }
+  .layer--cerdos .chips { background: #006B2E; }
+  .shade { display: none; }
+  .watermark { animation: none; }
   .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(var(--edge) * -1) 20px; padding: 10px var(--edge); border-radius: 0; scrollbar-width: none; }
   .group { margin-bottom: 34px; }
   .group__head { margin-bottom: 14px; }
@@ -570,7 +560,7 @@ a { color: inherit; text-decoration: none; }
   .strip img { width: 40px; height: 40px; }
   .strip__label, .layer--cerdos .strip__label { writing-mode: horizontal-tb; transform: none; font-size: 22px; }
 
-  .divider { top: 0; left: 0; right: 0; bottom: auto; width: auto; height: 0; transform: translate3d(0, var(--pos), 0); }
+  .divider { top: 0; left: 0; right: 0; bottom: auto; width: auto; height: 0; }
   .divider__line { top: -2px; bottom: auto; left: 0; right: 0; width: auto; height: 4px; }
   .handle { top: 0; left: 50%; width: 64px; height: 64px; flex-direction: column; gap: 0; }
   .handle__chev { rotate: 90deg; width: 13px; height: 13px; }
@@ -589,6 +579,10 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 1180px) and (min-width: 821px) {
   .topbar__phone span { display: none; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 18px 16px; }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .veil { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -623,6 +617,7 @@ a { color: inherit; text-decoration: none; }
 
     <!-- =================== AVES =================== -->
     <section class="layer layer--aves" data-side="aves" aria-label="Avicultura">
+      <div class="layer__in">
       <span class="layer__bg" aria-hidden="true"></span>
       <span class="watermark-wrap" aria-hidden="true"><svg class="watermark"><use href="#emblema"/></svg></span>
 
@@ -653,10 +648,12 @@ a { color: inherit; text-decoration: none; }
       </button>
       <span class="veil" aria-hidden="true"></span>
       <span class="shade" aria-hidden="true"></span>
+      </div>
     </section>
 
     <!-- =================== CERDOS =================== -->
     <section class="layer layer--cerdos" data-side="cerdos" aria-label="Porcicultura">
+      <div class="layer__in">
       <span class="layer__bg" aria-hidden="true"></span>
       <span class="watermark-wrap" aria-hidden="true"><svg class="watermark"><use href="#emblema"/></svg></span>
 
@@ -687,6 +684,7 @@ a { color: inherit; text-decoration: none; }
       </button>
       <span class="veil" aria-hidden="true"></span>
       <span class="shade" aria-hidden="true"></span>
+      </div>
     </section>
 
     <!-- =================== DIVISOR + CÍRCULO ARRASTRABLE =================== -->
@@ -1537,7 +1535,7 @@ window.SOLVET_CATALOGO = {
   function cardHTML(key, slug, i) {
     const p = CAT.products[slug];
     return `
-      <article class="card is-in" style="--i:${Math.min(i, 8)}">
+      <article class="card" style="--i:${Math.min(i, 8)}">
         <button class="card__open" type="button" data-product="${esc(slug)}" aria-label="Ver ficha de ${esc(p.name)}">
           <span class="card__img"><img src="${esc(p.img)}" alt="" loading="lazy"></span>
           <span class="card__name">${esc(p.name)}</span>
@@ -1641,7 +1639,7 @@ window.SOLVET_CATALOGO = {
   /* ---------------------------------------------------------
      Divisor arrastrable con física de resorte
      --------------------------------------------------------- */
-  const S = { x: 0.5, v: 0, target: 0.5, dragging: false, dragTo: 0.5 };
+  const S = { x: 0.5, v: 0, target: 0.5, dragging: false, dragTo: 0.5, px: 0, py: 0 };
   let G = geometry();
 
   function geometry() {
@@ -1652,22 +1650,78 @@ window.SOLVET_CATALOGO = {
   }
   const stops = () => [G.closed, 0.5, G.open];
 
+  // Elementos que se mueven. Solo se les escribe transform y opacity (lo resuelve la GPU,
+  // sin recalcular ni repintar el resto de la página): clave para que sea fluido en celulares.
+  const divider = $('#divider');
+  const PARTS = {};
+  ['aves', 'cerdos'].forEach((side) => {
+    const win = $(`.layer--${side}`);
+    PARTS[side] = {
+      win, inner: $('.layer__in', win), wm: $('.watermark-wrap', win), intro: $('.intro', win),
+      hint: $('.intro__hint', win), cta: $('.intro__cta', win), hero: $('.hero', win),
+      detail: $('.detail', win), strip: $('.strip', win), shade: $('.shade', win),
+    };
+  });
+  const setT = (el, v) => { if (el && el._t !== v) { el._t = v; el.style.transform = v; } };
+  const setO = (el, v) => { const o = clamp(v).toFixed(3); if (el && el._o !== o) { el._o = o; el.style.opacity = o; } };
+  const t3 = (a, b) => (vertical ? `translate3d(0,${b.toFixed(1)}px,0)` : `translate3d(${a.toFixed(1)}px,${b.toFixed(1)}px,0)`);
+  let lastAria = -1;
+
   function render() {
     const x = S.x;
     const oa = clamp((x - 0.5) / (G.open - 0.5));
     const oc = clamp((0.5 - x) / (0.5 - G.closed));
-    const st = stage.style;
-    st.setProperty('--s', x.toFixed(4));
-    st.setProperty('--pos', `${(x * G.len).toFixed(1)}px`);
-    st.setProperty('--oa', oa.toFixed(3));
-    st.setProperty('--oc', oc.toFixed(3));
-    st.setProperty('--da', clamp((oa - 0.4) / 0.6).toFixed(3));
-    st.setProperty('--dc', clamp((oc - 0.4) / 0.6).toFixed(3));
-    st.setProperty('--shift-a', `${((Math.min(x, 0.5) - 0.5) * G.len * 0.5).toFixed(1)}px`);
-    st.setProperty('--shift-c', `${((Math.max(x, 0.5) - 0.5) * G.len * 0.5).toFixed(1)}px`);
+    const W = G.r.width;
+    const H = G.r.height;
+    const L = G.len;
+    const vw = window.innerWidth / 100;
+    const vh = window.innerHeight / 100;
+    const mv = (d) => (vertical ? `translate3d(0,${d.toFixed(1)}px,0)` : `translate3d(${d.toFixed(1)}px,0,0)`);
+
+    // Divisor
+    setT(divider, vertical ? `translate3d(0,${(x * H).toFixed(1)}px,0)` : `translate3d(${(x * W).toFixed(1)}px,0,0)`);
+
+    ['aves', 'cerdos'].forEach((side) => {
+      const P = PARTS[side];
+      const aves = side === 'aves';
+      const open = aves ? oa : oc;
+      const close = aves ? oc : oa;
+      const reveal = clamp((open - 0.4) / 0.6);
+      const dir = aves ? -1 : 1;
+      const shift = (aves ? Math.min(x, 0.5) - 0.5 : Math.max(x, 0.5) - 0.5) * L * 0.5;
+
+      // Ventana (recorte) y contenido en sentido contrario
+      const winOff = aves ? (x - 1) * L : x * L;
+      setT(P.win, mv(winOff));
+      setT(P.inner, mv(-winOff));
+
+      if (vertical) {
+        setT(P.wm, `translate3d(0,${shift.toFixed(1)}px,0)`);
+        setT(P.intro, `translate3d(0,${shift.toFixed(1)}px,0)`);
+        setO(P.intro, 1 - Math.max(close * 1.5, open * 2.6));
+        setT(P.hero, `translate3d(0,${shift.toFixed(1)}px,0) scale(${(1 - close * 0.1).toFixed(4)})`);
+        setO(P.hero, 1 - Math.max(close * 1.3, open * 2.4));
+        setT(P.detail, `translate3d(0,${((1 - reveal) * 24).toFixed(1)}px,0)`);
+        setO(P.detail, (reveal - 0.35) * 1.54);
+      } else {
+        setT(P.wm, `translate3d(${shift.toFixed(1)}px,0,0)`);
+        setT(P.intro, `translate3d(${shift.toFixed(1)}px,0,0) scale(${(1 - open * 0.12).toFixed(4)})`);
+        setO(P.intro, 1 - close * 1.5);
+        setT(P.hero, `${t3(shift + open * dir * 5 * vw + S.px * 12, S.py * 8 + open * 2 * vh)} scale(${(1 - close * 0.1 + open * 0.1).toFixed(4)})`);
+        setO(P.hero, 1 - close * 1.3);
+        setT(P.detail, `translate3d(${((aves ? 1 - reveal : reveal - 1) * 60).toFixed(1)}px,0,0)`);
+        setO(P.detail, reveal);
+      }
+      setO(P.hint, 1 - open * 2.5);
+      setO(P.cta, reveal);
+      setO(P.shade, Math.min(close, 1 - close) * 1.1);
+      setO(P.strip, (close - 0.55) * 2.5);
+    });
+
     const state = oa > 0.985 ? 'aves' : oc > 0.985 ? 'cerdos' : Math.abs(x - 0.5) < 0.004 ? 'center' : 'moving';
     if (stage.dataset.state !== state) setState(state);
-    handle.setAttribute('aria-valuenow', String(Math.round(x * 100)));
+    const aria = Math.round(x * 100);
+    if (aria !== lastAria) { lastAria = aria; handle.setAttribute('aria-valuenow', String(aria)); }
   }
 
   function setState(state) {
@@ -1681,7 +1735,10 @@ window.SOLVET_CATALOGO = {
     if ((state === 'aves' || state === 'cerdos') && prev !== state) {
       // Al abrir: catálogo desde el inicio y tarjetas entrando en cascada
       detailEls[state].scrollTop = 0;
-      $$('.card', detailEls[state]).forEach((c) => { c.classList.remove('is-in'); void c.offsetWidth; c.classList.add('is-in'); });
+      const cards = $$('.group:first-of-type .card', detailEls[state]);
+      cards.forEach((c) => c.classList.remove('is-in'));
+      void detailEls[state].offsetWidth;
+      cards.forEach((c) => c.classList.add('is-in'));
     }
     if (state === 'center') Object.values(detailEls).forEach((el) => { el.scrollTop = 0; const first = $('.group', el); if (first) setActiveChip(el, first.id); });
   }
@@ -1800,13 +1857,15 @@ window.SOLVET_CATALOGO = {
   });
 
   // Énfasis por color al pasar el cursor + leve paralaje
+  let parallaxQueued = false;
   if (canHover) {
     stage.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse' || S.dragging) return;
       const side = pointerPos(e) < S.x ? 'aves' : 'cerdos';
       if (stage.dataset.state === 'center') stage.dataset.hover = e.target.closest('.handle') ? '' : side;
-      stage.style.setProperty('--px', ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3));
-      stage.style.setProperty('--py', ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+      S.px = (e.clientX / window.innerWidth) * 2 - 1;
+      S.py = (e.clientY / window.innerHeight) * 2 - 1;
+      if (!raf && !parallaxQueued) { parallaxQueued = true; requestAnimationFrame(() => { parallaxQueued = false; render(); }); }
     });
     stage.addEventListener('pointerleave', () => { stage.dataset.hover = ''; });
   }

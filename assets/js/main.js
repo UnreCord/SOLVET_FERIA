@@ -115,7 +115,7 @@
   function cardHTML(key, slug, i) {
     const p = CAT.products[slug];
     return `
-      <article class="card is-in" style="--i:${Math.min(i, 8)}">
+      <article class="card" style="--i:${Math.min(i, 8)}">
         <button class="card__open" type="button" data-product="${esc(slug)}" aria-label="Ver ficha de ${esc(p.name)}">
           <span class="card__img"><img src="${esc(p.img)}" alt="" loading="lazy"></span>
           <span class="card__name">${esc(p.name)}</span>
@@ -219,7 +219,7 @@
   /* ---------------------------------------------------------
      Divisor arrastrable con física de resorte
      --------------------------------------------------------- */
-  const S = { x: 0.5, v: 0, target: 0.5, dragging: false, dragTo: 0.5 };
+  const S = { x: 0.5, v: 0, target: 0.5, dragging: false, dragTo: 0.5, px: 0, py: 0 };
   let G = geometry();
 
   function geometry() {
@@ -230,22 +230,78 @@
   }
   const stops = () => [G.closed, 0.5, G.open];
 
+  // Elementos que se mueven. Solo se les escribe transform y opacity (lo resuelve la GPU,
+  // sin recalcular ni repintar el resto de la página): clave para que sea fluido en celulares.
+  const divider = $('#divider');
+  const PARTS = {};
+  ['aves', 'cerdos'].forEach((side) => {
+    const win = $(`.layer--${side}`);
+    PARTS[side] = {
+      win, inner: $('.layer__in', win), wm: $('.watermark-wrap', win), intro: $('.intro', win),
+      hint: $('.intro__hint', win), cta: $('.intro__cta', win), hero: $('.hero', win),
+      detail: $('.detail', win), strip: $('.strip', win), shade: $('.shade', win),
+    };
+  });
+  const setT = (el, v) => { if (el && el._t !== v) { el._t = v; el.style.transform = v; } };
+  const setO = (el, v) => { const o = clamp(v).toFixed(3); if (el && el._o !== o) { el._o = o; el.style.opacity = o; } };
+  const t3 = (a, b) => (vertical ? `translate3d(0,${b.toFixed(1)}px,0)` : `translate3d(${a.toFixed(1)}px,${b.toFixed(1)}px,0)`);
+  let lastAria = -1;
+
   function render() {
     const x = S.x;
     const oa = clamp((x - 0.5) / (G.open - 0.5));
     const oc = clamp((0.5 - x) / (0.5 - G.closed));
-    const st = stage.style;
-    st.setProperty('--s', x.toFixed(4));
-    st.setProperty('--pos', `${(x * G.len).toFixed(1)}px`);
-    st.setProperty('--oa', oa.toFixed(3));
-    st.setProperty('--oc', oc.toFixed(3));
-    st.setProperty('--da', clamp((oa - 0.4) / 0.6).toFixed(3));
-    st.setProperty('--dc', clamp((oc - 0.4) / 0.6).toFixed(3));
-    st.setProperty('--shift-a', `${((Math.min(x, 0.5) - 0.5) * G.len * 0.5).toFixed(1)}px`);
-    st.setProperty('--shift-c', `${((Math.max(x, 0.5) - 0.5) * G.len * 0.5).toFixed(1)}px`);
+    const W = G.r.width;
+    const H = G.r.height;
+    const L = G.len;
+    const vw = window.innerWidth / 100;
+    const vh = window.innerHeight / 100;
+    const mv = (d) => (vertical ? `translate3d(0,${d.toFixed(1)}px,0)` : `translate3d(${d.toFixed(1)}px,0,0)`);
+
+    // Divisor
+    setT(divider, vertical ? `translate3d(0,${(x * H).toFixed(1)}px,0)` : `translate3d(${(x * W).toFixed(1)}px,0,0)`);
+
+    ['aves', 'cerdos'].forEach((side) => {
+      const P = PARTS[side];
+      const aves = side === 'aves';
+      const open = aves ? oa : oc;
+      const close = aves ? oc : oa;
+      const reveal = clamp((open - 0.4) / 0.6);
+      const dir = aves ? -1 : 1;
+      const shift = (aves ? Math.min(x, 0.5) - 0.5 : Math.max(x, 0.5) - 0.5) * L * 0.5;
+
+      // Ventana (recorte) y contenido en sentido contrario
+      const winOff = aves ? (x - 1) * L : x * L;
+      setT(P.win, mv(winOff));
+      setT(P.inner, mv(-winOff));
+
+      if (vertical) {
+        setT(P.wm, `translate3d(0,${shift.toFixed(1)}px,0)`);
+        setT(P.intro, `translate3d(0,${shift.toFixed(1)}px,0)`);
+        setO(P.intro, 1 - Math.max(close * 1.5, open * 2.6));
+        setT(P.hero, `translate3d(0,${shift.toFixed(1)}px,0) scale(${(1 - close * 0.1).toFixed(4)})`);
+        setO(P.hero, 1 - Math.max(close * 1.3, open * 2.4));
+        setT(P.detail, `translate3d(0,${((1 - reveal) * 24).toFixed(1)}px,0)`);
+        setO(P.detail, (reveal - 0.35) * 1.54);
+      } else {
+        setT(P.wm, `translate3d(${shift.toFixed(1)}px,0,0)`);
+        setT(P.intro, `translate3d(${shift.toFixed(1)}px,0,0) scale(${(1 - open * 0.12).toFixed(4)})`);
+        setO(P.intro, 1 - close * 1.5);
+        setT(P.hero, `${t3(shift + open * dir * 5 * vw + S.px * 12, S.py * 8 + open * 2 * vh)} scale(${(1 - close * 0.1 + open * 0.1).toFixed(4)})`);
+        setO(P.hero, 1 - close * 1.3);
+        setT(P.detail, `translate3d(${((aves ? 1 - reveal : reveal - 1) * 60).toFixed(1)}px,0,0)`);
+        setO(P.detail, reveal);
+      }
+      setO(P.hint, 1 - open * 2.5);
+      setO(P.cta, reveal);
+      setO(P.shade, Math.min(close, 1 - close) * 1.1);
+      setO(P.strip, (close - 0.55) * 2.5);
+    });
+
     const state = oa > 0.985 ? 'aves' : oc > 0.985 ? 'cerdos' : Math.abs(x - 0.5) < 0.004 ? 'center' : 'moving';
     if (stage.dataset.state !== state) setState(state);
-    handle.setAttribute('aria-valuenow', String(Math.round(x * 100)));
+    const aria = Math.round(x * 100);
+    if (aria !== lastAria) { lastAria = aria; handle.setAttribute('aria-valuenow', String(aria)); }
   }
 
   function setState(state) {
@@ -259,7 +315,10 @@
     if ((state === 'aves' || state === 'cerdos') && prev !== state) {
       // Al abrir: catálogo desde el inicio y tarjetas entrando en cascada
       detailEls[state].scrollTop = 0;
-      $$('.card', detailEls[state]).forEach((c) => { c.classList.remove('is-in'); void c.offsetWidth; c.classList.add('is-in'); });
+      const cards = $$('.group:first-of-type .card', detailEls[state]);
+      cards.forEach((c) => c.classList.remove('is-in'));
+      void detailEls[state].offsetWidth;
+      cards.forEach((c) => c.classList.add('is-in'));
     }
     if (state === 'center') Object.values(detailEls).forEach((el) => { el.scrollTop = 0; const first = $('.group', el); if (first) setActiveChip(el, first.id); });
   }
@@ -378,13 +437,15 @@
   });
 
   // Énfasis por color al pasar el cursor + leve paralaje
+  let parallaxQueued = false;
   if (canHover) {
     stage.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse' || S.dragging) return;
       const side = pointerPos(e) < S.x ? 'aves' : 'cerdos';
       if (stage.dataset.state === 'center') stage.dataset.hover = e.target.closest('.handle') ? '' : side;
-      stage.style.setProperty('--px', ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3));
-      stage.style.setProperty('--py', ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+      S.px = (e.clientX / window.innerWidth) * 2 - 1;
+      S.py = (e.clientY / window.innerHeight) * 2 - 1;
+      if (!raf && !parallaxQueued) { parallaxQueued = true; requestAnimationFrame(() => { parallaxQueued = false; render(); }); }
     });
     stage.addEventListener('pointerleave', () => { stage.dataset.hover = ''; });
   }
